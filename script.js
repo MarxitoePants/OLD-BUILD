@@ -10,8 +10,6 @@ var bottomDiv = document.getElementById("bottom");
 var rightTopDiv = document.getElementById("rightTop");
 var rightBottomDiv = document.getElementById("rightBottom");
 
-var roomView = document.getElementById("roomView");
-
 var allDivs = [
   leftTopDiv, leftBottomDiv, topLeftDiv, topCenterDiv,
   topRightDiv, bottomDiv, rightTopDiv, rightBottomDiv
@@ -202,13 +200,13 @@ async function composeRoomBackground(roomName) {
     }
 
     if (renderId !== backgroundRenderId || roomName !== currentRoom) return;
-    roomView.style.setProperty(
+    document.body.style.setProperty(
       "--room-image",
       'url("' + canvas.toDataURL("image/png") + '")'
     );
   } catch (error) {
     console.error("Room background composition failed:", error);
-    roomView.style.setProperty("--room-image", 'url("' + room.image + '")');
+    document.body.style.setProperty("--room-image", 'url("' + room.image + '")');
   }
 }
 
@@ -219,7 +217,7 @@ function resetDivs() {
     div.onkeydown = null;
     div.classList.remove(
       "clickable", "icon-up", "icon-down", "icon-left", "icon-right",
-      "icon-back", "icon-turn", "camera-control", "camera-left", "camera-right", "at-edge"
+      "icon-back", "icon-turn", "camera-control", "at-edge"
     );
     div.removeAttribute("role");
     div.removeAttribute("tabindex");
@@ -263,45 +261,37 @@ function updatePanEdges() {
 function setPan(nextX, nextY) {
   panX = Math.max(-maxPanX, Math.min(maxPanX, nextX));
   panY = Math.max(-maxPanY, Math.min(maxPanY, nextY));
-  roomView.style.setProperty("--pan-x", panX + "px");
-  roomView.style.setProperty("--pan-y", panY + "px");
+  document.body.style.setProperty("--pan-x", panX + "px");
+  document.body.style.setProperty("--pan-y", panY + "px");
   updatePanEdges();
 }
 
 function turnViewLeft() {
   if (maxPanX <= 0) return;
-  var visibleWidth = Math.max(1, roomView.clientWidth);
+  var frame = getFrameSize();
+  var visibleWidth = Math.max(1, document.documentElement.clientWidth - 2 * frame);
   setPan(panX + Math.max(70, Math.round(visibleWidth * 0.28)), panY);
 }
 
 function turnViewRight() {
   if (maxPanX <= 0) return;
-  var visibleWidth = Math.max(1, roomView.clientWidth);
+  var frame = getFrameSize();
+  var visibleWidth = Math.max(1, document.documentElement.clientWidth - 2 * frame);
   setPan(panX - Math.max(70, Math.round(visibleWidth * 0.28)), panY);
-}
-
-function makeCameraControl(div, action, label, directionClass) {
-  // Use a dedicated camera class so room-entry arrow artwork cannot appear here.
-  // The CSS pseudo-element displays the curved back-button PNG rotated sideways.
-  div.classList.add("clickable", "camera-control", directionClass);
-  div.setAttribute("role", "button");
-  div.setAttribute("tabindex", "0");
-  div.setAttribute("aria-label", label);
-  div.onclick = action;
-  div.onkeydown = function (event) {
-    if (event.key === "Enter" || event.key === " ") {
-      event.preventDefault();
-      action();
-    }
-  };
 }
 
 function addCameraControls() {
   // Side controls only pan the photograph; they never navigate to another room.
-  // Both controls use the original curved back-button artwork, turned sideways.
-  makeCameraControl(leftBottomDiv, turnViewLeft, "Turn view left", "camera-left");
-  makeCameraControl(rightBottomDiv, turnViewRight, "Turn view right", "camera-right");
+  makeClickable(leftBottomDiv, turnViewLeft, "Turn view left", "left");
+  makeClickable(rightBottomDiv, turnViewRight, "Turn view right", "right");
+  leftBottomDiv.classList.add("camera-control");
+  rightBottomDiv.classList.add("camera-control");
   updatePanEdges();
+}
+
+function getFrameSize() {
+  var value = getComputedStyle(document.body).getPropertyValue("--frame-size");
+  return parseFloat(value) || 0;
 }
 
 function calculatePanBounds(roomName) {
@@ -310,15 +300,16 @@ function calculatePanBounds(roomName) {
   panY = 0;
   maxPanX = 0;
   maxPanY = 0;
-  roomView.style.setProperty("--pan-x", "0px");
-  roomView.style.setProperty("--pan-y", "0px");
+  document.body.style.setProperty("--pan-x", "0px");
+  document.body.style.setProperty("--pan-y", "0px");
 
   var photo = new Image();
   photo.onload = function () {
     if (requestId !== panRequestId || roomName !== currentRoom) return;
 
-    var viewportWidth = Math.max(1, roomView.clientWidth);
-    var viewportHeight = Math.max(1, roomView.clientHeight);
+    var frame = getFrameSize();
+    var viewportWidth = Math.max(1, document.documentElement.clientWidth - 2 * frame);
+    var viewportHeight = Math.max(1, document.documentElement.clientHeight - 2 * frame);
     var scale = Math.max(
       viewportWidth / photo.naturalWidth,
       viewportHeight / photo.naturalHeight
@@ -329,7 +320,7 @@ function calculatePanBounds(roomName) {
     maxPanX = Math.max(0, (renderedWidth - viewportWidth) / 2);
     maxPanY = Math.max(0, (renderedHeight - viewportHeight) / 2);
 
-    roomView.style.setProperty("--room-size", renderedWidth + "px " + renderedHeight + "px");
+    document.body.style.setProperty("--room-size", renderedWidth + "px " + renderedHeight + "px");
     setPan(0, 0);
   };
   photo.onerror = function () {
@@ -348,46 +339,29 @@ function setMarkerPosition(element, roomName) {
 }
 
 function updateMinimap() {
-  // The red light is the monster's ordinary location marker.
-  // The blood swirl is NEVER used as the monster's location marker.
-  // It replaces both lights only when the player and monster share the
-  // exact same room ID (not merely a nearby/shared minimap position).
-  var monsterIsInExactSameRoom = currentRoom === monsterRoom;
+  setMarkerPosition(playerMapMarker, currentRoom);
+  setMarkerPosition(monsterMapMarker, monsterRoom);
+  setMarkerPosition(bloodAlert, currentRoom);
 
-  if (monsterIsInExactSameRoom) {
-    setMarkerPosition(bloodAlert, currentRoom);
-    playerMapMarker.hidden = true;
-    monsterMapMarker.hidden = true;
-    bloodAlert.hidden = false;
-  } else {
-    setMarkerPosition(playerMapMarker, currentRoom);
-    setMarkerPosition(monsterMapMarker, monsterRoom);
-    playerMapMarker.hidden = false;
-    monsterMapMarker.hidden = false;
-    bloodAlert.hidden = true;
-  }
+  var monsterIsHere = currentRoom === monsterRoom;
+  playerMapMarker.hidden = monsterIsHere;
+  monsterMapMarker.hidden = monsterIsHere;
+  bloodAlert.hidden = !monsterIsHere;
 }
 
-// ---------- MONSTER TELEPORTS ONLY WHEN THE PLAYER ENTERS ANOTHER ROOM ----------
-// The monster does not chase the player, flee from the player, or walk along
-// connected routes. Every time the player changes rooms, it teleports to a
-// randomly selected different minimap room. Camera panning and waiting do
-// not call this function, so they never move the monster.
-function teleportMonsterRandomly() {
-  var allRoomNames = Object.keys(rooms);
-  var possibleRooms = allRoomNames.filter(function (room) {
-    return room !== monsterRoom;
+// ---------- MONSTER MOVES ONLY WHEN THE PLAYER ENTERS ANOTHER ROOM ----------
+function moveMonsterOneRoom() {
+  var possibleRooms = (monsterRoutes[monsterRoom] || []).filter(function (room) {
+    return room !== previousMonsterRoom;
   });
+  if (!possibleRooms.length) possibleRooms = monsterRoutes[monsterRoom] || [];
 
-  if (!possibleRooms.length) return;
-
-  previousMonsterRoom = monsterRoom;
-  monsterRoom = possibleRooms[Math.floor(Math.random() * possibleRooms.length)];
-
-  // Pick a fresh supplied monster cutout if the teleport lands in the
-  // player's room, so the room background is recomposited for that encounter.
-  currentMonsterPhoto = "";
-  previousMonsterPhotoRoom = null;
+  if (possibleRooms.length) {
+    previousMonsterRoom = monsterRoom;
+    monsterRoom = possibleRooms[Math.floor(Math.random() * possibleRooms.length)];
+    currentMonsterPhoto = "";
+    previousMonsterPhotoRoom = null;
+  }
 }
 
 // ---------- SHOW ROOM + NAVIGATION HOTSPOTS ----------
@@ -401,22 +375,17 @@ function showRoom(roomName) {
   var playerChangedRooms = roomName !== currentRoom;
   currentRoom = roomName;
 
-  // Teleport once for every actual room change. Re-renders, waiting, and
-  // camera turns do not move the monster.
-  if (monsterStarted && playerChangedRooms) teleportMonsterRandomly();
+  // The monster advances exactly one connected room when the player changes rooms.
+  if (monsterStarted && playerChangedRooms) moveMonsterOneRoom();
 
   document.body.className = rooms[roomName].className;
-  // Immediately switch to this room's own photo while its optional monster
-  // composite is prepared, so a previous room image cannot linger on screen.
-  roomView.style.setProperty("--room-image", 'url("' + rooms[roomName].image + '")');
-  roomView.style.setProperty("--room-size", "cover");
-  roomView.style.setProperty("--pan-x", "0px");
-  roomView.style.setProperty("--pan-y", "0px");
+  document.body.style.setProperty("--room-size", "cover");
+  document.body.style.setProperty("--pan-x", "0px");
+  document.body.style.setProperty("--pan-y", "0px");
 
-  // #6 — OUTSIDE BUILDING. Put the entry arrow directly over the centered front door.
-  // topCenterDiv is the middle hotspot; topLeftDiv was incorrectly placing it over the wall/window.
+  // #6 — OUTSIDE BUILDING. Only the obvious front door is clickable.
   if (roomName === "start") {
-    makeClickable(topCenterDiv, goToFoyer, "Enter through the front door", "up");
+    makeClickable(topLeftDiv, goToFoyer, "Enter through the front door", "up");
     makeBackButton(goToPath, "Turn around toward the Overgrown Path", true);
   }
 
@@ -442,7 +411,7 @@ function showRoom(roomName) {
 
   if (roomName === "path") {
     makeClickable(topCenterDiv, goToTrees, "Continue along the path", "up");
-    makeBackButton(goToStart, "Turn around to return to Outside Building", true);
+    makeBackButton(goToStart, "Return to Outside Building", false);
   }
 
   if (roomName === "trees") {

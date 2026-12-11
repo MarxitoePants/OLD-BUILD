@@ -1,18 +1,19 @@
-# Urban Explorer
+# Urban Explorer — Corrected Layout
 
-Updated desktop framing and camera controls:
-- The two black side panels are narrower and sized close to the minimap.
-- The room photograph fills the space between the side panels; the panels are real black sections, not outer margins.
-- The left camera control uses the original curved back-button artwork rotated to point left.
-- The right camera control uses the same artwork rotated to point right.
-- On mobile, camera controls overlay the room photo and the desktop side panels are disabled.
+This is the corrected project package for GitHub Pages.
 
-Room movement, minimap, player/monster markers, same-room blood alert, and the bottom Back / Turn Around button behavior are preserved from the previous portrait-frame build.
+## Current layout fixes
+- Desktop shows exactly two vertical black side bars, one at the left edge and one at the right edge. There is no top/bottom frame border and no page margin.
+- The PC and mobile camera-turn hit areas use the original curved back-button artwork (`images/Untitled_Artwork-Photoroom.png`) rotated sideways. They do not use the eye-arrow illustrations.
+- The bottom-center Back / Turn Around control continues to use the same original curved back-button artwork in its normal orientation.
+- The room-entry arrows remain separate click targets and keep using the supplied up/down/left/right arrow artwork where assigned.
+- The original hand-drawn minimap stays shadow-free.
+- The monster is composited into the room photo background only when it is in the same room as the player. The blood marker appears on the minimap at the shared node.
 
-For GitHub Pages, keep `index.html`, `style.css`, `script.js`, and the `images` folder together at the repository root.
+## Files
+- `index.html` — original eight-div structure plus minimap overlay
+- `style.css` — room viewer, side bars, arrow/back-button visuals
+- `script.js` — room navigation, camera panning, minimap and monster logic
+- `images/` — room photos and supplied artwork
 
-
-## Monster movement
-- The monster teleports to a randomly chosen different room only when the player enters a different room.
-- It does not chase the player, flee from the player, or move when the player waits or pans the camera.
-- The green player marker and red monster marker remain separate unless both are in the exact same room; then the minimap shows the blood marker at that room.
+Upload the contents of this folder to the root of the `urban-explorer` GitHub repository. Keep the `images` folder beside `index.html`.
