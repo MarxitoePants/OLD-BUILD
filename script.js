@@ -1,6 +1,6 @@
 console.log("Urban Explorer is ready!");
 
-// ---------- TEACHER'S ORIGINAL EIGHT DIVS ----------
+// The teacher's original eight clickable layout divs.
 var leftTopDiv = document.getElementById("leftTop");
 var leftBottomDiv = document.getElementById("leftBottom");
 var topLeftDiv = document.getElementById("topLeft");
@@ -15,210 +15,32 @@ var allDivs = [
   topRightDiv, bottomDiv, rightTopDiv, rightBottomDiv
 ];
 
-// The starting location is minimap node #6: Outside Building.
-var INITIAL_ROOM = "start";
-var currentRoom = INITIAL_ROOM;
-var monsterStarted = false;
+var mobileScreen = window.matchMedia("(max-width: 700px)");
+var currentRoom = "start";
+var stairsPreviousRoom = "foyer";
+var panOffset = 0;
+var maxPanOffset = 0;
+var panLoadNumber = 0;
 
-// ---------- THE TEN ACTUAL ROOMS ----------
-// Brick Doorway and Green Stairwell have been removed as rooms.
 var rooms = {
-  lookOverRail: {
-    name: "Look Over the Rail",
-    className: "lookOverRailRoom",
-    image: "images/Screenshot_2026-11-09_181206.png"
-  },
-  stairsDown: {
-    name: "Red-Railing Stairwell",
-    className: "stairsDownRoom",
-    image: "images/Screenshot_2026-11-09_181127.png"
-  },
-  foyer: {
-    name: "Main Entrance Foyer",
-    className: "foyerRoom",
-    image: "images/Screenshot_2026-11-09_181035.png"
-  },
-  darkRoom: {
-    name: "Dark Room",
-    className: "darkRoom",
-    image: "images/Screenshot_2026-11-09_181055.png"
-  },
-  path: {
-    name: "Overgrown Path",
-    className: "pathRoom",
-    image: "images/Screenshot_2026-11-09_181407.png"
-  },
-  start: {
-    name: "Outside Building",
-    className: "startRoom",
-    image: "images/Screenshot_2026-11-09_181003.png"
-  },
-  chimney: {
-    name: "Chimney Courtyard",
-    className: "chimneyRoom",
-    image: "images/Screenshot_2026-11-09_181527.png"
-  },
-  trees: {
-    name: "Trees / Courtyard",
-    className: "treesRoom",
-    image: "images/Screenshot_2026-11-09_181511.png"
-  },
-  tileCorridor: {
-    name: "Tiled Corridor",
-    className: "tileCorridorRoom",
-    image: "images/Screenshot_2026-11-09_181643.png"
-  },
-  classroom: {
-    name: "Yellow Classroom",
-    className: "classroomRoom",
-    image: "images/Screenshot_2026-11-09_181733.png"
-  }
+  start:       { className: "startRoom", image: "images/Screenshot_2026-11-09_181003.png" },
+  foyer:       { className: "foyerRoom", image: "images/Screenshot_2026-11-09_181035.png" },
+  darkRoom:    { className: "darkRoom", image: "images/Screenshot_2026-11-09_181055.png" },
+  stairsDown:  { className: "stairsDownRoom", image: "images/Screenshot_2026-11-09_181127.png" },
+  brickDoor:   { className: "brickDoorRoom", image: "images/Screenshot_2026-11-09_181313.png" },
+  path:        { className: "pathRoom", image: "images/Screenshot_2026-11-09_181407.png" },
+  trees:       { className: "treesRoom", image: "images/Screenshot_2026-11-09_181511.png" },
+  chimney:     { className: "chimneyRoom", image: "images/Screenshot_2026-11-09_181527.png" },
+  tileCorridor:{ className: "tileCorridorRoom", image: "images/Screenshot_2026-11-09_181643.png" },
+  classroom:   { className: "classroomRoom", image: "images/Screenshot_2026-11-09_181733.png" },
+  greenStairs: { className: "greenStairsRoom", image: "images/Screenshot_2026-11-09_182018.png" }
 };
 
-// ---------- ORIGINAL TEN-NODE MINIMAP POSITIONS ----------
-// Positions follow the hand-drawn map: four top, two middle, four bottom.
-var mapPositions = {
-  lookOverRail: { x: 9.8, y: 12.7 },
-  stairsDown:   { x: 35.2, y: 12.7 },
-  foyer:        { x: 61.5, y: 13.7 },
-  darkRoom:     { x: 90.8, y: 12.7 },
-  path:         { x: 34.2, y: 52.7 },
-  start:        { x: 61.5, y: 52.7 },
-  chimney:      { x: 9.8, y: 85.0 },
-  trees:        { x: 34.2, y: 85.9 },
-  tileCorridor: { x: 61.5, y: 85.9 },
-  classroom:    { x: 90.8, y: 85.9 }
-};
-
-// ---------- MINIMAP ELEMENTS ----------
-var playerMapMarker = document.getElementById("playerMapMarker");
-var monsterMapMarker = document.getElementById("monsterMapMarker");
-var bloodAlert = document.getElementById("bloodAlert");
-
-// White backgrounds/fringes were removed from these supplied cutouts.
-// Each monster is composited INTO the room background with canvas, never in a div.
-var monsterPhotos = [
-  "images/monster_1.png",
-  "images/monster_2.png",
-  "images/monster_3.png",
-  "images/monster_4.png"
-];
-
-// Monster routes match the revised ten-room map. No removed rooms appear here.
-var monsterRoutes = {
-  lookOverRail: ["stairsDown"],
-  stairsDown: ["lookOverRail", "foyer"],
-  foyer: ["stairsDown", "darkRoom", "start"],
-  darkRoom: ["foyer"],
-  start: ["foyer", "path"],
-  path: ["start", "trees"],
-  chimney: ["trees"],
-  trees: ["path", "chimney", "tileCorridor"],
-  tileCorridor: ["trees", "classroom"],
-  classroom: ["tileCorridor"]
-};
-
-// Monster starts in a valid room; it only moves after the player changes rooms.
-var monsterRoom = "chimney";
-var previousMonsterRoom = null;
-var currentMonsterPhoto = "";
-var previousMonsterPhotoRoom = null;
-var backgroundRenderId = 0;
-
-// ---------- CAMERA PAN ----------
-var panX = 0;
-var panY = 0;
-var maxPanX = 0;
-var maxPanY = 0;
-var panRequestId = 0;
-var PHOTO_ZOOM = 1.08;
-
-// Monster placement is blended into the photograph, away from common exit hotspots.
-var monsterPlacements = {
-  lookOverRail: { x: 0.72, bottom: 0.78, height: 0.34 },
-  stairsDown:   { x: 0.78, bottom: 0.82, height: 0.34 },
-  darkRoom:     { x: 0.76, bottom: 0.80, height: 0.37 },
-  foyer:        { x: 0.78, bottom: 0.82, height: 0.36 },
-  start:        { x: 0.78, bottom: 0.80, height: 0.36 },
-  path:         { x: 0.72, bottom: 0.82, height: 0.35 },
-  chimney:      { x: 0.76, bottom: 0.82, height: 0.36 },
-  trees:        { x: 0.78, bottom: 0.82, height: 0.36 },
-  tileCorridor: { x: 0.78, bottom: 0.82, height: 0.35 },
-  classroom:    { x: 0.76, bottom: 0.82, height: 0.35 }
-};
-
-// ---------- IMAGE LOADING + BACKGROUND COMPOSITING ----------
-function loadImage(src) {
-  return new Promise(function (resolve, reject) {
-    var image = new Image();
-    image.onload = function () { resolve(image); };
-    image.onerror = function () { reject(new Error("Could not load " + src)); };
-    image.src = src;
-  });
-}
-
-function chooseMonsterPhoto() {
-  var choices = monsterPhotos.filter(function (photo) {
-    return photo !== currentMonsterPhoto;
-  });
-  if (!choices.length) choices = monsterPhotos.slice();
-  currentMonsterPhoto = choices[Math.floor(Math.random() * choices.length)];
-}
-
-async function composeRoomBackground(roomName) {
-  var renderId = ++backgroundRenderId;
-  var room = rooms[roomName];
-  if (!room) return;
-
-  var monsterIsHere = roomName === monsterRoom;
-  if (monsterIsHere && (!currentMonsterPhoto || previousMonsterPhotoRoom !== monsterRoom)) {
-    chooseMonsterPhoto();
-    previousMonsterPhotoRoom = monsterRoom;
-  }
-
-  try {
-    var roomImage = await loadImage(room.image);
-    var canvas = document.createElement("canvas");
-    canvas.width = roomImage.naturalWidth;
-    canvas.height = roomImage.naturalHeight;
-
-    var context = canvas.getContext("2d");
-    context.imageSmoothingEnabled = true;
-    context.imageSmoothingQuality = "high";
-    context.drawImage(roomImage, 0, 0, canvas.width, canvas.height);
-
-    // The monster is baked into the room-photo background; no monster div is used.
-    if (monsterIsHere) {
-      var monsterImage = await loadImage(currentMonsterPhoto);
-      var placement = monsterPlacements[roomName] || { x: 0.76, bottom: 0.82, height: 0.36 };
-      var targetHeight = canvas.height * placement.height;
-      var aspect = monsterImage.naturalWidth / monsterImage.naturalHeight;
-      var targetWidth = targetHeight * aspect;
-      var drawX = canvas.width * placement.x - targetWidth / 2;
-      var drawY = canvas.height * placement.bottom - targetHeight;
-      context.drawImage(monsterImage, drawX, drawY, targetWidth, targetHeight);
-    }
-
-    if (renderId !== backgroundRenderId || roomName !== currentRoom) return;
-    document.body.style.setProperty(
-      "--room-image",
-      'url("' + canvas.toDataURL("image/png") + '")'
-    );
-  } catch (error) {
-    console.error("Room background composition failed:", error);
-    document.body.style.setProperty("--room-image", 'url("' + room.image + '")');
-  }
-}
-
-// ---------- DIV RESET ----------
 function resetDivs() {
   allDivs.forEach(function (div) {
     div.onclick = null;
     div.onkeydown = null;
-    div.classList.remove(
-      "clickable", "icon-up", "icon-down", "icon-left", "icon-right",
-      "icon-back", "icon-turn", "camera-control", "at-edge"
-    );
+    div.classList.remove("clickable", "icon-up", "icon-down", "icon-left", "icon-right", "icon-back", "icon-turn", "camera-control", "at-edge");
     div.removeAttribute("role");
     div.removeAttribute("tabindex");
     div.removeAttribute("aria-label");
@@ -226,14 +48,13 @@ function resetDivs() {
   });
 }
 
-// ---------- CLICKABLE ROOM ACTIONS ----------
-function makeClickable(div, action, label, iconType) {
-  div.classList.add("clickable", "icon-" + iconType);
+function makeClickable(div, action, label, iconName) {
+  div.classList.add("clickable");
+  if (iconName) div.classList.add("icon-" + iconName);
   div.setAttribute("role", "button");
   div.setAttribute("tabindex", "0");
   div.setAttribute("aria-label", label);
   div.onclick = action;
-
   div.onkeydown = function (event) {
     if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
@@ -242,129 +63,73 @@ function makeClickable(div, action, label, iconType) {
   };
 }
 
-// The bottom Back/Turn Around control always uses the same supplied curved PNG.
-// Only its destination changes from room to room.
 function makeBackButton(action, label, isTurnAround) {
   makeClickable(bottomDiv, action, label, isTurnAround ? "turn" : "back");
 }
 
-// ---------- LEFT / RIGHT CAMERA CONTROLS: PC AND MOBILE ----------
-function updatePanEdges() {
-  var leftAtEdge = panX >= maxPanX - 1;
-  var rightAtEdge = panX <= -maxPanX + 1;
-  leftBottomDiv.classList.toggle("at-edge", leftAtEdge || maxPanX === 0);
-  rightBottomDiv.classList.toggle("at-edge", rightAtEdge || maxPanX === 0);
-  leftBottomDiv.setAttribute("aria-disabled", String(leftAtEdge || maxPanX === 0));
-  rightBottomDiv.setAttribute("aria-disabled", String(rightAtEdge || maxPanX === 0));
+function updateTurnControlEdges() {
+  if (!mobileScreen.matches) return;
+  var leftAtEdge = panOffset >= maxPanOffset - 1;
+  var rightAtEdge = panOffset <= -maxPanOffset + 1;
+  leftBottomDiv.classList.toggle("at-edge", leftAtEdge || maxPanOffset === 0);
+  rightBottomDiv.classList.toggle("at-edge", rightAtEdge || maxPanOffset === 0);
+  leftBottomDiv.setAttribute("aria-disabled", String(leftAtEdge || maxPanOffset === 0));
+  rightBottomDiv.setAttribute("aria-disabled", String(rightAtEdge || maxPanOffset === 0));
 }
 
-function setPan(nextX, nextY) {
-  panX = Math.max(-maxPanX, Math.min(maxPanX, nextX));
-  panY = Math.max(-maxPanY, Math.min(maxPanY, nextY));
-  document.body.style.setProperty("--pan-x", panX + "px");
-  document.body.style.setProperty("--pan-y", panY + "px");
-  updatePanEdges();
+function setPanOffset(value) {
+  panOffset = Math.max(-maxPanOffset, Math.min(maxPanOffset, value));
+  document.body.style.setProperty("--pan-offset", panOffset + "px");
+  updateTurnControlEdges();
 }
 
 function turnViewLeft() {
-  if (maxPanX <= 0) return;
-  var frame = getFrameSize();
-  var visibleWidth = Math.max(1, document.documentElement.clientWidth - 2 * frame);
-  setPan(panX + Math.max(70, Math.round(visibleWidth * 0.28)), panY);
+  if (!mobileScreen.matches || maxPanOffset <= 0) return;
+  var step = Math.max(70, Math.round(document.documentElement.clientWidth * 0.28));
+  setPanOffset(panOffset + step);
 }
 
 function turnViewRight() {
-  if (maxPanX <= 0) return;
-  var frame = getFrameSize();
-  var visibleWidth = Math.max(1, document.documentElement.clientWidth - 2 * frame);
-  setPan(panX - Math.max(70, Math.round(visibleWidth * 0.28)), panY);
+  if (!mobileScreen.matches || maxPanOffset <= 0) return;
+  var step = Math.max(70, Math.round(document.documentElement.clientWidth * 0.28));
+  setPanOffset(panOffset - step);
 }
 
-function addCameraControls() {
-  // Side controls only pan the photograph; they never navigate to another room.
-  makeClickable(leftBottomDiv, turnViewLeft, "Turn view left", "left");
-  makeClickable(rightBottomDiv, turnViewRight, "Turn view right", "right");
-  leftBottomDiv.classList.add("camera-control");
-  rightBottomDiv.classList.add("camera-control");
-  updatePanEdges();
-}
-
-function getFrameSize() {
-  var value = getComputedStyle(document.body).getPropertyValue("--frame-size");
-  return parseFloat(value) || 0;
+function addMobileTurnControls() {
+  if (!mobileScreen.matches) return;
+  leftBottomDiv.classList.add("camera-control", "icon-left");
+  rightBottomDiv.classList.add("camera-control", "icon-right");
+  makeClickable(leftBottomDiv, turnViewLeft, "Turn view left");
+  makeClickable(rightBottomDiv, turnViewRight, "Turn view right");
+  leftBottomDiv.classList.add("camera-control", "icon-left");
+  rightBottomDiv.classList.add("camera-control", "icon-right");
+  updateTurnControlEdges();
 }
 
 function calculatePanBounds(roomName) {
-  var requestId = ++panRequestId;
-  panX = 0;
-  panY = 0;
-  maxPanX = 0;
-  maxPanY = 0;
-  document.body.style.setProperty("--pan-x", "0px");
-  document.body.style.setProperty("--pan-y", "0px");
+  var requestNumber = ++panLoadNumber;
+  panOffset = 0;
+  maxPanOffset = 0;
+  document.body.style.setProperty("--pan-offset", "0px");
+  if (!mobileScreen.matches) return;
 
   var photo = new Image();
   photo.onload = function () {
-    if (requestId !== panRequestId || roomName !== currentRoom) return;
-
-    var frame = getFrameSize();
-    var viewportWidth = Math.max(1, document.documentElement.clientWidth - 2 * frame);
-    var viewportHeight = Math.max(1, document.documentElement.clientHeight - 2 * frame);
-    var scale = Math.max(
-      viewportWidth / photo.naturalWidth,
-      viewportHeight / photo.naturalHeight
-    ) * PHOTO_ZOOM;
-
-    var renderedWidth = photo.naturalWidth * scale;
-    var renderedHeight = photo.naturalHeight * scale;
-    maxPanX = Math.max(0, (renderedWidth - viewportWidth) / 2);
-    maxPanY = Math.max(0, (renderedHeight - viewportHeight) / 2);
-
-    document.body.style.setProperty("--room-size", renderedWidth + "px " + renderedHeight + "px");
-    setPan(0, 0);
+    if (requestNumber !== panLoadNumber || roomName !== currentRoom || !mobileScreen.matches) return;
+    var viewportWidth = document.documentElement.clientWidth;
+    var viewportHeight = document.documentElement.clientHeight;
+    var scale = Math.max(viewportWidth / photo.naturalWidth, viewportHeight / photo.naturalHeight);
+    var displayedPhotoWidth = photo.naturalWidth * scale;
+    maxPanOffset = Math.max(0, (displayedPhotoWidth - viewportWidth) / 2);
+    setPanOffset(0);
   };
   photo.onerror = function () {
-    console.error("Could not load room photo:", rooms[roomName].image);
+    console.error("Could not load room image:", rooms[roomName].image);
   };
   photo.src = rooms[roomName].image;
 }
 
-// ---------- MINIMAP + SAME-ROOM BLOOD INDICATOR ----------
-function setMarkerPosition(element, roomName) {
-  var position = mapPositions[roomName];
-  if (!position) return;
-  element.style.left = position.x + "%";
-  element.style.top = position.y + "%";
-  element.style.transform = "translate(-50%, -50%)";
-}
-
-function updateMinimap() {
-  setMarkerPosition(playerMapMarker, currentRoom);
-  setMarkerPosition(monsterMapMarker, monsterRoom);
-  setMarkerPosition(bloodAlert, currentRoom);
-
-  var monsterIsHere = currentRoom === monsterRoom;
-  playerMapMarker.hidden = monsterIsHere;
-  monsterMapMarker.hidden = monsterIsHere;
-  bloodAlert.hidden = !monsterIsHere;
-}
-
-// ---------- MONSTER MOVES ONLY WHEN THE PLAYER ENTERS ANOTHER ROOM ----------
-function moveMonsterOneRoom() {
-  var possibleRooms = (monsterRoutes[monsterRoom] || []).filter(function (room) {
-    return room !== previousMonsterRoom;
-  });
-  if (!possibleRooms.length) possibleRooms = monsterRoutes[monsterRoom] || [];
-
-  if (possibleRooms.length) {
-    previousMonsterRoom = monsterRoom;
-    monsterRoom = possibleRooms[Math.floor(Math.random() * possibleRooms.length)];
-    currentMonsterPhoto = "";
-    previousMonsterPhotoRoom = null;
-  }
-}
-
-// ---------- SHOW ROOM + NAVIGATION HOTSPOTS ----------
+// OUTSIDE BUILDING: only the front-door hotspot enters the building.
 function showRoom(roomName) {
   if (!rooms[roomName]) {
     console.error("Room not found:", roomName);
@@ -372,94 +137,102 @@ function showRoom(roomName) {
   }
 
   resetDivs();
-  var playerChangedRooms = roomName !== currentRoom;
   currentRoom = roomName;
-
-  // The monster advances exactly one connected room when the player changes rooms.
-  if (monsterStarted && playerChangedRooms) moveMonsterOneRoom();
-
   document.body.className = rooms[roomName].className;
-  document.body.style.setProperty("--room-size", "cover");
-  document.body.style.setProperty("--pan-x", "0px");
-  document.body.style.setProperty("--pan-y", "0px");
 
-  // #6 — OUTSIDE BUILDING. Only the obvious front door is clickable.
   if (roomName === "start") {
-    makeClickable(topLeftDiv, goToFoyer, "Enter through the front door", "up");
+    makeClickable(topCenterDiv, goToFoyer, "Enter through the front door", "up");
     makeBackButton(goToPath, "Turn around toward the Overgrown Path", true);
   }
 
-  // MAIN ENTRANCE FOYER. Both visible doorways use UP arrows.
   if (roomName === "foyer") {
-    makeClickable(topLeftDiv, goToStairsDown, "Enter the red-railing stairwell", "up");
-    makeClickable(topCenterDiv, goToDarkRoom, "Enter the dark room through the doorway", "up");
+    makeClickable(topCenterDiv, goToDarkRoom, "Go through the open doorway", "up");
+    if (mobileScreen.matches) {
+      makeClickable(topLeftDiv, function () {
+        stairsPreviousRoom = "foyer";
+        goToStairsDown();
+      }, "Go toward the red-railing stairwell", "up");
+    } else {
+      makeClickable(leftBottomDiv, function () {
+        stairsPreviousRoom = "foyer";
+        goToStairsDown();
+      }, "Go toward the red-railing stairwell", "left");
+    }
     makeBackButton(goToStart, "Return outside", false);
   }
 
   if (roomName === "darkRoom") {
-    makeBackButton(goToFoyer, "Turn back through the doorway to the foyer", false);
+    makeClickable(leftTopDiv, goToFoyer, "Return through the doorway to the foyer", "left");
+    makeBackButton(goToBrickDoor, "Turn around to face the Brick Doorway", true);
+  }
+
+  if (roomName === "brickDoor") {
+    makeBackButton(goToDarkRoom, "Turn back toward the Dark Room", false);
+    if (mobileScreen.matches) {
+      makeClickable(topRightDiv, function () {
+        stairsPreviousRoom = "brickDoor";
+        goToStairsDown();
+      }, "Continue toward the stairwell", "up");
+    } else {
+      makeClickable(rightBottomDiv, function () {
+        stairsPreviousRoom = "brickDoor";
+        goToStairsDown();
+      }, "Continue toward the stairwell", "right");
+    }
   }
 
   if (roomName === "stairsDown") {
-    makeClickable(topCenterDiv, goToLookOverRail, "Go through the opening to look over the rail", "up");
-    makeBackButton(goToFoyer, "Return to the Main Entrance Foyer", false);
-  }
-
-  if (roomName === "lookOverRail") {
-    makeBackButton(goToStairsDown, "Return to the red-railing stairwell", false);
+    makeBackButton(function () {
+      if (stairsPreviousRoom === "brickDoor") goToBrickDoor();
+      else goToFoyer();
+    }, "Return to the room you came from", false);
   }
 
   if (roomName === "path") {
-    makeClickable(topCenterDiv, goToTrees, "Continue along the path", "up");
-    makeBackButton(goToStart, "Return to Outside Building", false);
+    makeClickable(topCenterDiv, goToTrees, "Continue along the overgrown path", "up");
+    makeBackButton(goToStart, "Return to the starting area", false);
   }
 
   if (roomName === "trees") {
-    makeClickable(topLeftDiv, goToChimney, "Go left toward the Chimney Courtyard", "left");
-    makeClickable(topRightDiv, goToTileCorridor, "Enter the Tiled Corridor doorway", "up");
-    makeBackButton(goToPath, "Return to the Overgrown Path", false);
+    makeClickable(topCenterDiv, goToChimney, "Go toward the chimney", "up");
+    makeClickable(topRightDiv, goToTileCorridor, "Enter the tiled corridor", "right");
+    makeBackButton(goToPath, "Return to the path", false);
   }
 
   if (roomName === "chimney") {
-    makeBackButton(goToTrees, "Return to Trees / Courtyard", false);
+    makeBackButton(goToTrees, "Return to the trees and courtyard", false);
   }
 
   if (roomName === "tileCorridor") {
-    makeClickable(topCenterDiv, goToClassroom, "Enter the Yellow Classroom doorway", "up");
-    makeBackButton(goToTrees, "Return to Trees / Courtyard", false);
+    makeClickable(topCenterDiv, goToClassroom, "Go through the doorway to the classroom", "up");
+    makeBackButton(goToTrees, "Return to the trees and courtyard", false);
   }
 
   if (roomName === "classroom") {
-    makeBackButton(goToTileCorridor, "Return to the Tiled Corridor", false);
+    makeBackButton(goToGreenStairs, "Return to the Green Stairwell", false);
   }
 
-  // Camera controls appear on PC and mobile, with transparent click areas.
-  addCameraControls();
+  if (roomName === "greenStairs") {
+    makeClickable(topCenterDiv, goToTileCorridor, "Continue to the Tiled Corridor", "up");
+    makeBackButton(goToClassroom, "Return to the Yellow Classroom", false);
+  }
+
+  addMobileTurnControls();
   calculatePanBounds(roomName);
-  updateMinimap();
-  composeRoomBackground(roomName);
 }
 
-// ---------- ROOM NAVIGATION ----------
+function startExperience() { showRoom("start"); }
 function goToStart() { showRoom("start"); }
 function goToFoyer() { showRoom("foyer"); }
 function goToDarkRoom() { showRoom("darkRoom"); }
 function goToStairsDown() { showRoom("stairsDown"); }
-function goToLookOverRail() { showRoom("lookOverRail"); }
+function goToBrickDoor() { showRoom("brickDoor"); }
 function goToPath() { showRoom("path"); }
 function goToTrees() { showRoom("trees"); }
 function goToChimney() { showRoom("chimney"); }
 function goToTileCorridor() { showRoom("tileCorridor"); }
 function goToClassroom() { showRoom("classroom"); }
+function goToGreenStairs() { showRoom("greenStairs"); }
 
-function startExperience() {
-  currentRoom = INITIAL_ROOM;
-  showRoom(INITIAL_ROOM);
-  monsterStarted = true;
-  updateMinimap();
-  composeRoomBackground(currentRoom);
-}
-
-window.addEventListener("resize", function () {
-  calculatePanBounds(currentRoom);
-});
+mobileScreen.addEventListener("change", function () { showRoom(currentRoom); });
+window.addEventListener("resize", function () { calculatePanBounds(currentRoom); });

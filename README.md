@@ -1,19 +1,24 @@
-# Urban Explorer — Corrected Layout
+# Urban Explorer — Old Version (No Minimap / No Monsters)
 
-This is the corrected project package for GitHub Pages.
-
-## Current layout fixes
-- Desktop shows exactly two vertical black side bars, one at the left edge and one at the right edge. There is no top/bottom frame border and no page margin.
-- The PC and mobile camera-turn hit areas use the original curved back-button artwork (`images/Untitled_Artwork-Photoroom.png`) rotated sideways. They do not use the eye-arrow illustrations.
-- The bottom-center Back / Turn Around control continues to use the same original curved back-button artwork in its normal orientation.
-- The room-entry arrows remain separate click targets and keep using the supplied up/down/left/right arrow artwork where assigned.
-- The original hand-drawn minimap stays shadow-free.
-- The monster is composited into the room photo background only when it is in the same room as the player. The blood marker appears on the minimap at the shared node.
+This rebuilt project keeps the original eight-div HTML layout, room navigation, back/turn-around button, and mobile camera controls. It does not include a minimap, monster system, monster images, player/monster markers, or blood-alert graphics.
 
 ## Files
-- `index.html` — original eight-div structure plus minimap overlay
-- `style.css` — room viewer, side bars, arrow/back-button visuals
-- `script.js` — room navigation, camera panning, minimap and monster logic
-- `images/` — room photos and supplied artwork
+- `index.html` — the original eight clickable layout divs.
+- `style.css` — photo background, navigation arrow artwork, and mobile controls.
+- `script.js` — room navigation and mobile photo panning.
+- `images/` — room photos, direction arrows, and the original curved back-button PNG.
 
-Upload the contents of this folder to the root of the `urban-explorer` GitHub repository. Keep the `images` folder beside `index.html`.
+## Navigation restored
+- Outside Building → Main Entrance Foyer through the front door.
+- Main Entrance Foyer → Dark Room; it also connects to the red-railing stairwell.
+- Dark Room → Brick Doorway using the bottom curved button (Turn Around).
+- Brick Doorway → Dark Room using the bottom curved button; it also connects to the red-railing stairwell.
+- Yellow Classroom → Green Stairwell using the bottom curved button.
+- Green Stairwell → Tiled Corridor using the upper doorway; its bottom button returns to Yellow Classroom.
+- Outdoor route: Outside Building → Overgrown Path → Trees / Courtyard → Chimney Courtyard or Tiled Corridor.
+
+## Mobile
+At 700px screen width or narrower, the lower-left and lower-right areas turn the photo view. They reuse the original curved back-button artwork rotated sideways, have transparent backgrounds (no black boxes), slide smoothly, and stop at the photograph's edges. On wider screens these camera controls are disabled.
+
+## Image-source note
+The original full-resolution Brick Doorway (`181313`) and Green Stairwell (`182018`) photos were not present in the saved ZIP archives. Their image areas were recovered from the user's labeled room-map reference, so those two files are lower resolution than the other room photographs. The other nine room photos and the arrow/back-button artwork are copied from the saved project archive.
