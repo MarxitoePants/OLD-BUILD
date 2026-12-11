@@ -1,119 +1,393 @@
-/* Urban Explorer - original photo viewer layout */
-html, body {
+/*
+  Urban Explorer layout
+  Desktop: room-view fills the CENTER, with two black side panels sized
+  close to the minimap. These are actual panels, not margins/padding overlays.
+  Mobile: room photo fills the screen; camera controls sit over its edges.
+*/
+
+:root {
+  /* Side panels are sized close to the minimap, not half the screen. */
+  --side-panel-width: clamp(180px, 16vw, 310px);
+  --camera-control-size: clamp(76px, 6vw, 112px);
+}
+
+html,
+body {
+  position: fixed;
+  inset: 0;
   width: 100%;
   height: 100%;
+  height: 100dvh;
   margin: 0;
   padding: 0;
   overflow: hidden;
+  background: #000;
 }
 
 * { box-sizing: border-box; }
 
 body {
-  position: fixed;
-  inset: 0;
+  display: grid;
+  grid-template-columns: var(--side-panel-width) minmax(0, 1fr) var(--side-panel-width);
+  grid-template-rows: 100%;
+  background: #000;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ---------- ORIGINAL THREE-COLUMN / EIGHT-DIV LAYOUT ---------- */
+.collem-s {
+  position: relative;
   display: flex;
+  flex-direction: column;
+  width: auto;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: #000;
+}
+
+.collem-b {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: auto;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
   background-color: #000;
   background-image: var(--room-image, none);
-  background-size: cover;
-  background-position: calc(50% + var(--pan-offset, 0px)) center;
   background-repeat: no-repeat;
+  background-size: var(--room-size, cover);
+  background-position: calc(50% + var(--pan-x, 0px)) calc(50% + var(--pan-y, 0px));
   transition: background-position 280ms ease;
-  -webkit-tap-highlight-color: transparent;
-  --pan-offset: 0px;
 }
 
-/* Teacher's original 20% / 60% / 20% eight-div layout. */
-.collem-s {
-  width: 20%;
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  flex-shrink: 0;
+.block {
+  position: relative;
+  flex: 1 1 50%;
+  width: 100%;
   min-width: 0;
+  min-height: 0;
+  background: transparent;
 }
-.collem-b {
-  width: 60%;
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  flex-shrink: 0;
-  min-width: 0;
-}
-.block { flex: 1; min-width: 0; min-height: 0; }
-.top-mid { height: 75%; display: flex; min-height: 0; }
-.top-block { flex: 1; min-width: 0; min-height: 0; }
-.low-mid { height: 25%; min-height: 0; }
 
-/* Room-entry arrows. Transparent click areas keep the photographs visible. */
+.top-mid {
+  position: relative;
+  display: flex;
+  flex: 0 0 75%;
+  width: 100%;
+  min-height: 0;
+}
+
+.top-block {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+  background: transparent;
+}
+
+.low-mid {
+  position: relative;
+  display: block;
+  flex: 0 0 25%;
+  width: 100%;
+  min-height: 0;
+  background: transparent;
+}
+
+/* ---------- ROOM-ENTRY ARROWS ---------- */
+/* The Go Here? graphic is not used. Only the supplied direction drawings. */
 .clickable {
   position: relative;
-  z-index: 5;
+  z-index: 10;
   cursor: pointer;
   background-color: transparent !important;
   background-repeat: no-repeat;
   background-position: center;
-  background-size: clamp(58px, 8vw, 132px);
-  border: 0;
-  box-shadow: none;
+  background-size: clamp(68px, 7vw, 132px);
+  border: 0 !important;
+  outline: 0;
+  box-shadow: none !important;
   -webkit-tap-highlight-color: transparent;
 }
+
 .clickable.icon-up { background-image: url("images/arrow_up.png"); }
 .clickable.icon-down { background-image: url("images/arrow_down.png"); }
 .clickable.icon-left { background-image: url("images/arrow_left.png"); }
 .clickable.icon-right { background-image: url("images/arrow_right.png"); }
-.clickable.icon-back,
-.clickable.icon-turn {
-  background-image: url("images/Untitled_Artwork-Photoroom.png");
-  background-size: 82% 92%;
-  background-position: center;
-}
-.clickable:hover { filter: brightness(1.12); }
-.clickable:active { filter: brightness(0.86); }
-.clickable:focus-visible { outline: 2px dashed white; outline-offset: -5px; }
 
-/* Room photographs. */
-.startRoom { --room-image: url("images/Screenshot_2026-11-09_181003.png"); }
-.foyerRoom { --room-image: url("images/Screenshot_2026-11-09_181035.png"); }
-.darkRoom { --room-image: url("images/Screenshot_2026-11-09_181055.png"); }
-.stairsDownRoom { --room-image: url("images/Screenshot_2026-11-09_181127.png"); }
-.brickDoorRoom { --room-image: url("images/Screenshot_2026-11-09_181313.png"); }
-.pathRoom { --room-image: url("images/Screenshot_2026-11-09_181407.png"); }
-.treesRoom { --room-image: url("images/Screenshot_2026-11-09_181511.png"); }
-.chimneyRoom { --room-image: url("images/Screenshot_2026-11-09_181527.png"); }
-.tileCorridorRoom { --room-image: url("images/Screenshot_2026-11-09_181643.png"); }
-.classroomRoom { --room-image: url("images/Screenshot_2026-11-09_181733.png"); }
-.greenStairsRoom { --room-image: url("images/Screenshot_2026-11-09_182018.png"); }
-
-/* Mobile camera controls use the user's original curved back-button PNG, rotated sideways. */
-.camera-control {
-  z-index: 12;
+/* ---------- BOTTOM BACK / TURN-AROUND BUTTON ---------- */
+#bottom {
   position: relative;
+  z-index: 30;
+  display: block;
+  flex: 1 1 auto;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  pointer-events: auto;
+}
+
+#bottom.clickable {
+  display: block;
+  visibility: visible;
+  opacity: 1;
   background-color: transparent !important;
+  background-repeat: no-repeat !important;
+  background-position: center 52% !important;
+  background-size: min(82%, 560px) 88% !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+#bottom.clickable.icon-back {
+  background-image: url("images/Untitled_Artwork-Photoroom.png") !important;
+}
+
+#bottom.clickable.icon-turn {
+  background-image: url("images/turn_around.png") !important;
+  background-size: min(58%, 330px) 82% !important;
+  background-position: center 52% !important;
+}
+
+.clickable:hover { filter: brightness(1.1); }
+.clickable:active { filter: brightness(0.86); }
+.clickable:focus,
+.clickable:focus-visible { outline: none; }
+
+/* ---------- TEN ROOM PHOTOS (fallback if canvas compositing fails) ---------- */
+body.startRoom .collem-b { --room-image: url("images/Screenshot_2026-11-09_181003.png"); }
+body.foyerRoom .collem-b { --room-image: url("images/Screenshot_2026-11-09_181035.png"); }
+body.darkRoom .collem-b { --room-image: url("images/Screenshot_2026-11-09_181055.png"); }
+body.stairsDownRoom .collem-b { --room-image: url("images/Screenshot_2026-11-09_181127.png"); }
+body.lookOverRailRoom .collem-b { --room-image: url("images/Screenshot_2026-11-09_181206.png"); }
+body.pathRoom .collem-b { --room-image: url("images/Screenshot_2026-11-09_181407.png"); }
+body.treesRoom .collem-b { --room-image: url("images/Screenshot_2026-11-09_181511.png"); }
+body.chimneyRoom .collem-b { --room-image: url("images/Screenshot_2026-11-09_181527.png"); }
+body.tileCorridorRoom .collem-b { --room-image: url("images/Screenshot_2026-11-09_181643.png"); }
+body.classroomRoom .collem-b { --room-image: url("images/Screenshot_2026-11-09_181733.png"); }
+
+/* ---------- ORIGINAL HAND-DRAWN MINIMAP IN THE RIGHT BLACK PANEL ---------- */
+#miniMap {
+  position: absolute;
+  z-index: 50;
+  top: 22px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(78%, 310px);
+  aspect-ratio: 1 / 1;
+  overflow: visible;
+  pointer-events: none;
+  background: transparent;
+  border: 0;
+  outline: 0;
+  box-shadow: none !important;
+  filter: none !important;
+}
+
+.mini-map-base {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: transparent;
+  border: 0;
+  box-shadow: none !important;
+  filter: none !important;
+}
+
+.map-marker {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 10.5%;
+  aspect-ratio: 1 / 1;
+  transform: translate(-50%, -50%);
+  opacity: 1;
+  pointer-events: none;
+  box-shadow: none !important;
+  filter: none !important;
+}
+
+.map-marker > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  opacity: 1;
+  filter: none !important;
+  box-shadow: none !important;
+}
+
+.player-marker { z-index: 3; }
+.monster-marker { z-index: 4; }
+.map-marker[hidden],
+#bloodAlert[hidden] { display: none !important; }
+
+/* The blood swirl is ONLY shown on the minimap when the exact room matches. */
+#bloodAlert {
+  position: absolute;
+  z-index: 6;
+  width: 19%;
+  aspect-ratio: 1 / 1;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  box-shadow: none !important;
+  filter: none !important;
+}
+
+#bloodAlert img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  opacity: 1;
+  box-shadow: none !important;
+  filter: none !important;
+}
+
+/* ---------- SIDE-PANEL CAMERA CONTROLS ---------- */
+/* Use the user's original curved BACK BUTTON image, rotated sideways. */
+.camera-control {
+  position: relative;
+  z-index: 40;
+  display: block;
+  flex: 1 1 50%;
+  width: 100%;
+  min-height: 0;
+  cursor: pointer;
+  background: transparent !important;
   background-image: none !important;
   border: 0 !important;
   outline: 0 !important;
   box-shadow: none !important;
-  overflow: visible;
   touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
+
 .camera-control::before {
   content: "";
   position: absolute;
-  inset: 0;
+  left: 50%;
+  top: 50%;
   display: block;
-  background-image: url("images/Untitled_Artwork-Photoroom.png");
+  width: var(--camera-control-size);
+  height: var(--camera-control-size);
+  background-image: url("images/back-button-cropped.png");
   background-repeat: no-repeat;
   background-position: center;
-  background-size: 82% 82%;
+  background-size: contain;
   pointer-events: none;
+  /* The supplied U-shaped back button points down by default.
+     Rotate it clockwise on the LEFT so it points left. */
+  transform: translate(-50%, -50%) rotate(90deg);
 }
-.camera-control.icon-left::before { transform: rotate(90deg); }
-.camera-control.icon-right::before { transform: rotate(-90deg); }
-.camera-control.at-edge::before { opacity: 0.35; }
 
+.camera-control.camera-right::before {
+  /* Mirror the direction on the RIGHT so it points right. */
+  transform: translate(-50%, -50%) rotate(-90deg);
+}
+
+.camera-control.at-edge::before { opacity: 0.35; }
+.camera-control:focus,
+.camera-control:focus-visible { outline: none !important; }
+
+/* ---------- MOBILE: FULL-WIDTH PHOTO, SAME BACK-BUTTON CAMERA CONTROLS ---------- */
 @media (max-width: 700px) {
-  body { touch-action: pan-y; }
-  .clickable { background-size: clamp(54px, 14vw, 92px); }
-  .camera-control { background: transparent !important; }
+  body {
+    display: block;
+    background: #000;
+  }
+
+  .collem-b {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+  }
+
+  .collem-s {
+    position: fixed;
+    top: 0;
+    z-index: 35;
+    width: 20%;
+    height: 100%;
+    overflow: visible;
+    background: transparent;
+    pointer-events: none;
+  }
+
+  .left-sidebar { left: 0; }
+  .right-sidebar { right: 0; }
+
+  .collem-s .block {
+    position: absolute;
+    top: 0;
+    width: 100%;
+    height: 50%;
+    background: transparent;
+    pointer-events: none;
+  }
+
+  .collem-s .camera-control {
+    position: absolute;
+    top: 60%;
+    width: 100%;
+    height: 26%;
+    min-height: 0;
+    pointer-events: auto;
+  }
+
+  #miniMap {
+    position: fixed;
+    top: 8px;
+    right: 8px;
+    left: auto;
+    transform: none;
+    width: clamp(108px, 27vw, 164px);
+  }
+
+  :root { --camera-control-size: clamp(64px, 18vw, 104px); }
+
+  .clickable { background-size: clamp(58px, 15vw, 96px); }
+
+  #bottom.clickable {
+    background-size: min(82%, 440px) 84% !important;
+  }
+}
+
+
+/* ---------- AMBIENCE SOUND TOGGLE ---------- */
+#soundToggle {
+  position: fixed;
+  z-index: 1000;
+  top: 12px;
+  left: 12px;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.48);
+  color: #fff;
+  font: 20px/1 Arial, sans-serif;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#soundToggle:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+
+#soundToggle:active {
+  transform: scale(0.94);
 }

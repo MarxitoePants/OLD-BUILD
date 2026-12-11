@@ -1,24 +1,29 @@
-# Urban Explorer — Old Version (No Minimap / No Monsters)
+# Urban Explorer
 
-This rebuilt project keeps the original eight-div HTML layout, room navigation, back/turn-around button, and mobile camera controls. It does not include a minimap, monster system, monster images, player/monster markers, or blood-alert graphics.
+Updated desktop framing and camera controls:
+- The two black side panels are narrower and sized close to the minimap.
+- The room photograph fills the space between the side panels; the panels are real black sections, not outer margins.
+- The left camera control uses the original curved back-button artwork rotated to point left.
+- The right camera control uses the same artwork rotated to point right.
+- On mobile, camera controls overlay the room photo and the desktop side panels are disabled.
 
-## Files
-- `index.html` — the original eight clickable layout divs.
-- `style.css` — photo background, navigation arrow artwork, and mobile controls.
-- `script.js` — room navigation and mobile photo panning.
-- `images/` — room photos, direction arrows, and the original curved back-button PNG.
+Room movement, minimap, player/monster markers, same-room blood alert, and the bottom Back / Turn Around button behavior are preserved from the previous portrait-frame build.
 
-## Navigation restored
-- Outside Building → Main Entrance Foyer through the front door.
-- Main Entrance Foyer → Dark Room; it also connects to the red-railing stairwell.
-- Dark Room → Brick Doorway using the bottom curved button (Turn Around).
-- Brick Doorway → Dark Room using the bottom curved button; it also connects to the red-railing stairwell.
-- Yellow Classroom → Green Stairwell using the bottom curved button.
-- Green Stairwell → Tiled Corridor using the upper doorway; its bottom button returns to Yellow Classroom.
-- Outdoor route: Outside Building → Overgrown Path → Trees / Courtyard → Chimney Courtyard or Tiled Corridor.
+For GitHub Pages, keep `index.html`, `style.css`, `script.js`, and the `images` folder together at the repository root.
 
-## Mobile
-At 700px screen width or narrower, the lower-left and lower-right areas turn the photo view. They reuse the original curved back-button artwork rotated sideways, have transparent backgrounds (no black boxes), slide smoothly, and stop at the photograph's edges. On wider screens these camera controls are disabled.
 
-## Image-source note
-The original full-resolution Brick Doorway (`181313`) and Green Stairwell (`182018`) photos were not present in the saved ZIP archives. Their image areas were recovered from the user's labeled room-map reference, so those two files are lower resolution than the other room photographs. The other nine room photos and the arrow/back-button artwork are copied from the saved project archive.
+## Monster movement
+- The monster teleports to a randomly chosen different room only when the player enters a different room.
+- It does not chase the player, flee from the player, or move when the player waits or pans the camera.
+- The green player marker and red monster marker remain separate unless both are in the exact same room; then the minimap shows the blood marker at that room.
+
+
+## Ambience audio
+
+- `audio/outside-forest.mp3` — plays in the outdoor rooms: Outside Building, Overgrown Path, Trees / Courtyard, and Chimney Courtyard.
+- `audio/inside-building.mp3` — plays in indoor rooms.
+- `audio/monster-breathing.mp3` — takes priority when the monster is in the exact same room as the player.
+
+Audio starts after the first click/tap because browsers block autoplay. Use the speaker button in the upper-left corner to mute or re-enable ambience. All tracks loop while their scene is active.
+
+Audio sources supplied by the project owner: Inchadney (night-in-the-forest), Joao44 (amb-interior-building), and Pekena Larva (out-of-breath-woman-fast).
